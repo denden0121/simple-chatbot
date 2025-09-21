@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Chat Bot</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- react container -->
+    <div class="js-container"></div>
+
+    <!-- react external libraries -->
+    <script src="https://unpkg.com/supersimpledev/react.js"></script>
+    <script src="https://unpkg.com/supersimpledev/react-dom.js"></script>
+    <script src="https://unpkg.com/supersimpledev/chatbot.js"></script>
+    <script src="https://unpkg.com/supersimpledev/babel.js"></script>
+
+    <script type="text/babel">
+
+        //chat input component
+        function ChatInput({ chatMessage, setChatMessage }) {
+
+            const [inputText, setInputText] = React.useState('');
+
+            async function sendMessage() {
+
+                if (inputText === '') {
+                    return;
+                }
+
+                const newChatMessages = [...chatMessage,
+                {
+                    message: inputText,
+                    sender: "user",
+                    id: crypto.randomUUID()
+                }]
+
+                setChatMessage(newChatMessages);
+
+                setChatMessage([...newChatMessages, {
+                    message: <img className="loading-gif" src="assets/loading-gif.gif" alt="user" />,
+                    sender: 'robot',
+                    id: crypto.randomUUID()
+                }])
+
+                const response = await Chatbot.getResponseAsync(inputText);
+
+                setChatMessage([...newChatMessages,
+                {
+                    message: response,
+                    sender: "robot",
+                    id: crypto.randomUUID()
+                }])
+
+
+                setInputText('');
+
+            }
+
+            function saveInputText(event) {
+                setInputText(event.target.value);
+            }
+
+
+            return (
+                <div className="chat-input-container">
+                    <input id="chat-input"
+                        className="chat-input"
+                        placeholder="Send a message to Chatbot"
+                        onChange={saveInputText}
+                        value={inputText}
+                        onKeyDown={event => {
+                            if (event.key === 'Enter') {
+                                sendMessage();
+                            } else if (event.key === 'Escape') {
+                                setInputText('');
+                            }
+                        }}
+
+
+                    />
+                    <button onClick={sendMessage} className="chat-input-btn">Send</button>
+
+                </div>
+            );
+        }
+
+        function ChatMessage({ chatMessage, isDark }) {
+
+            return (
+                <>
+                    {chatMessage.map((item) => {
+                        const isRobot = item.sender === "robot";
+                        return (
+                            <div
+                                className="chat-message-container"
+                                key={item.id}
+                                style={{
+                                    alignSelf: isRobot ? "flex-start" : "flex-end",
+                                    color: isRobot ? "#198754" : "#000000b3",
+                                    color: isDark ? "white" : "#000000b3"
+                                }}
+                            >
+                                {isRobot ? (
+                                    <>
+                                        <img src="assets/robot.png" alt="robot" />
+                                        <p>{item.message}</p>
+                                    </>
+                                ) : (
+                                    <>
+                                        <p>{item.message}</p>
+                                        <img src="assets/user.png" alt="user" />
+                                    </>
+                                )}
+                            </div>
+                        );
+                    })}
+
+                </>
+
+            );
+
+        }
+
+        function TextBoxToggle({ isTop, setIsTop }) {
+            function toggleTextBox() {
+                setIsTop(prev => !prev);
+            }
+            return (
+                <div className="textbox-toggle">
+                    <p onClick={toggleTextBox} className="textbox-toggle-btn">
+                        Move, TextBox to {isTop ? 'Bottom' : 'Top'}
+                    </p>
+                </div>
+            );
+        }
+
+        function ToggleMode({ isDark, setIsDark }) {
+
+            function toggleDark() {
+                setIsDark(prev => !prev)
+            }
+
+            return (
+                <>
+                    <img
+                        onClick={toggleDark}
+                        className="toggle-mode-btn"
+                        src={
+                            isDark ? 'assets/light.png' : 'assets/dark.png'
+                        }
+                        style={{
+                            backgroundColor: isDark ? 'green' : 'green',
+                        }}
+                    >
+                    </img>
+                </>
+            );
+        }
+
+        function App() {
+
+            const [isTop, setIsTop] = React.useState(false);
+
+            const [isDark, setIsDark] = React.useState(false);
+
+            const bodyRef = React.useRef(document.body);
+
+            React.useEffect(() => {
+                document.body.style.backgroundColor = isDark ? 'black' : 'white';
+            }, [isDark]);
+            
+            const [chatMessage, setChatMessage] = React.useState([
+                // { message: "Hello Chatbot", sender: "user", id: 1 },
+                // { message: "Hello! How can I help you?", sender: "robot", id: 2 },
+                // { message: "Date today?", sender: "user", id: 3 },
+                // { message: "Today is September 18", sender: "robot", id: 4 },
+            ]);
+            const chatMessagesRef = React.useRef(null);
+
+            React.useEffect(() => {
+                if (chatMessagesRef.current) {
+                    chatMessagesRef.current.scrollTo({
+                        top: chatMessagesRef.current.scrollHeight,
+                        behavior: 'smooth',
+                    });
+                }
+            }, [chatMessage]);
+
+            return (
+                < >
+                    {
+                        isTop ?
+                            <>
+                                <ChatInput
+                                    chatMessage={chatMessage}
+                                    setChatMessage={setChatMessage}
+                                />
+                                <div
+                                    className="conversation-container"
+                                    ref={chatMessagesRef}
+                                >
+                                    <ChatMessage
+                                        chatMessage={chatMessage}
+                                        isDark={isDark}
+                                    />
+                                </div>
+                            </> :
+                            <>
+                                <div
+                                    className="conversation-container"
+                                    ref={chatMessagesRef}
+                                >
+                                    <ChatMessage
+                                        chatMessage={chatMessage}
+                                        isDark={isDark}
+                                    />
+                                </div>
+
+                                <ChatInput
+                                    chatMessage={chatMessage}
+                                    setChatMessage={setChatMessage}
+                                />
+                            </>
+                    }
+
+                    <div className="controls">
+                        <TextBoxToggle isTop={isTop} setIsTop={setIsTop} />
+                        <ToggleMode
+                            isDark={isDark}
+                            setIsDark={setIsDark}
+                        />
+                    </div>
+
+                </>
+            );
+        }
+
+        const container = document.querySelector('.js-container');
+        ReactDOM.createRoot(container).render(<App />);
+    </script>
+
+</body>
+
+</html>
